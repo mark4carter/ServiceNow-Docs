@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GirlScouts | Coding4Good</title>
+<style>
+  :root{
+    --gs-green:#00ae58;
+    --gs-green-dark:#008a46;
+    --gs-tint:#eef6f1;
+    --border:#d4e0d8;
+    --code-size:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;background:#fcfdfc;color:#1b2420}
+
+  #top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#0e2a1e;color:#f4fbf7;border-bottom:2px solid var(--gs-green);flex-wrap:wrap}
+  #brand{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+  .badge{background:var(--gs-green);color:#fff;font-weight:700;font-size:12px;letter-spacing:.02em;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  #stepHeading{margin:0;font-size:15px;font-weight:600;color:#fff}
+  #topControls{display:flex;align-items:center;gap:6px}
+  #topControls button{background:#1b3d2f;color:#e8f5ee;border:1px solid #2e5947;border-radius:6px;padding:4px 9px;font:600 13px/1 system-ui,sans-serif;cursor:pointer}
+  #topControls button:hover{background:#24503e}
+  #fontLabel{font-size:12px;color:#a7c7b7;min-width:34px;text-align:center}
+
+  #workspace{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+  #editor{position:relative;border-right:1px solid var(--border);min-height:0;background:#fcfdfc}
+  #code,#hl,#gutter{position:absolute;inset:0 0 0 48px;margin:0;border:0;padding:12px 14px 24px;
+            font:var(--code-size)/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2}
+  #code{background:transparent;color:transparent;caret-color:#111;resize:none;outline:none}
+  #hl,#gutter{overflow:hidden;pointer-events:none;padding-bottom:48px;padding-right:40px}
+  #hl{color:#222}
+  #gutter{left:0;right:auto;width:48px;padding-right:10px;text-align:right;color:#8aa094;background:var(--gs-tint);border-right:1px solid #e1ece5;user-select:none}
+  .c{color:#7a8a82}
+  .s{color:#0a7f3f}
+  .k{color:#7c3aed}
+  .n{color:#c2410c}
+
+  #outPane{display:flex;flex-direction:column;min-height:0;background:#121816;color:#e8eeec}
+  #outHeader{padding:6px 14px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#93b0a3;background:#19221f;border-bottom:1px solid #24312d}
+  #out{flex:1;min-height:0;overflow:auto;padding:12px 14px 24px;font:var(--code-size)/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .line{white-space:pre-wrap;padding:3px 0;border-bottom:1px solid #1d2724}
+  .ok{color:#6ee7b7;font-weight:700}
+  #out a{color:#7dd3fc;text-decoration:underline}
+  .warn{color:#ffd166}
+  .err{color:#ff8a8a}
+
+  #bar{background:#121816;color:#fff;border-top:1px solid #24312d;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #steps{display:flex;gap:5px;flex-wrap:wrap;margin-right:8px}
+  #bar button{border:1px solid #33443e;background:#1f2b27;color:#eef6f2;border-radius:7px;padding:6px 11px;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;transition:background .12s,border-color .12s}
+  #bar button:hover{background:#2a3a35}
+  #bar button:focus-visible,#topControls button:focus-visible,dialog button:focus-visible{outline:2px solid #6ee7b7;outline-offset:2px}
+  #steps button.done{border-color:#26734d;color:#a7f3d0}
+  #steps button[aria-pressed="true"]{background:var(--gs-green);border-color:var(--gs-green);color:#fff}
+  #runBtn{background:var(--gs-green);border-color:var(--gs-green);color:#fff}
+  #runBtn:hover{background:var(--gs-green-dark);border-color:var(--gs-green-dark)}
+  #msg{opacity:.78;font-size:13px;margin-left:auto}
+
+  dialog{border:1px solid var(--border);border-radius:12px;padding:18px 20px;max-width:380px;width:calc(100% - 32px);box-shadow:0 18px 48px rgba(0,0,0,.35);color:#1b2420;font-family:system-ui,-apple-system,sans-serif}
+  dialog:modal{overscroll-behavior:contain}
+  dialog::backdrop{background:rgba(10,24,18,.55);overflow:hidden;overscroll-behavior:contain}
+  dialog h1{margin:0 0 8px;font-size:18px}
+  dialog p{margin:0 0 16px;font-size:14px;line-height:1.45;color:#41524a}
+  dialog form{display:flex;justify-content:flex-end;gap:8px}
+  dialog button{border-radius:7px;padding:7px 14px;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;border:1px solid #c5d3ca;background:#f4f8f5;color:#1b2420}
+  dialog button:hover{background:#e7f0ea}
+  dialog button.danger{background:#c62828;border-color:#c62828;color:#fff}
+  dialog button.danger:hover{background:#a61e1e}
+
+  @media (max-width: 720px){
+    #workspace{grid-template-columns:1fr;grid-template-rows:1.25fr 1fr}
+    #editor{border-right:0;border-bottom:1px solid var(--border)}
+    #msg{width:100%;margin-left:0}
+  }
+</style>
+
+<header id="top">
+  <div id="brand">
+    <span class="badge">Coding for Good</span>
+    <h1 id="stepHeading">Password Generator</h1>
+  </div>
+  <div id="topControls" aria-label="Text size">
+    <button type="button" id="fontDown" title="Smaller text" aria-label="Decrease code font size">A-</button>
+    <span id="fontLabel">14px</span>
+    <button type="button" id="fontUp" title="Larger text" aria-label="Increase code font size">A+</button>
+  </div>
+</header>
+
+<main id="workspace">
+  <div id="editor">
+    <pre id="gutter" aria-hidden="true"></pre>
+    <pre id="hl" aria-hidden="true"></pre>
+    <textarea id="code" aria-label="Code editor" spellcheck="false" wrap="off"></textarea>
+  </div>
+  <section id="outPane" aria-label="Program output">
+    <div id="outHeader">Output</div>
+    <div id="out" role="log" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer id="bar">
+  <span id="steps" role="group" aria-label="Lesson steps"></span>
+  <button type="button" id="runBtn" onclick="run(true)">▶ Run (Ctrl+Enter)</button>
+  <button type="button" onclick="confirmReset()">↺ Reset</button>
+  <button type="button" onclick="copyOut()">⧉ Copy my code</button>
+  <span id="msg"></span>
+</footer>
+
+<dialog id="resetDialog" aria-labelledby="reset-title" closedby="any">
+  <h1 id="reset-title">Reset <span id="resetStepNum"></span>?</h1>
+  <p>This will replace your code in this step with the starter code.</p>
+  <form method="dialog">
+    <button value="cancel" autofocus>Keep my code</button>
+    <button value="reset" class="danger">Reset step</button>
+  </form>
+</dialog>
+
+<script type="text/plain" class="starter" data-label="Step 1" data-title="Nicknames (variables)">
+// ===== STEP 1: Nicknames (variables) =====
+
+// QUICK REVIEW: What is a variable?
+//
+// A variable is a NICKNAME for a value.
+// Once something has a nickname, we can use the
+// short nickname instead of the whole thing.
+//
+//      let h = "❤";
+//
+// This says: "From now on, h is the nickname for ❤."
+//   - let means "I'm making a new nickname"
+//   - h is the nickname
+//   - "❤" is what the nickname stands for
+//
+// Let's give nicknames to some beads for our necklace:
+
+let h = "❤";
+let s = "⭐";
+let f = "🌸";
+
+// Now we can use the nicknames to string beads together:
+console.log(h + s + f + s + h);    // shows: ❤⭐🌸⭐❤
+
+// NICKNAMES CAN HOLD INFORMATION, TOO
+//
+// A nickname doesn't have to be a bead. It can hold
+// any information we want to remember, like a number...
+// The nice thing is we can use the variable (nickname) instead of
+// remembering the number ourselves:
+//
+//      let beadCount = 5;
+//
+// This says: "beadCount holds the number 5."
+//
+//
+
+
+let beadCount = 5;
+console.log("My necklace has", beadCount, "beads");   // shows: My necklace has 5 beads
+
+// Remember:
+//   * "=" is like math. h = "❤", reads as h equals "❤"
+
+// Let's try another exercise
+//
+// Our necklace should have 10 beads. Let's save that
+// information in a variable called necklaceLength.
+
+// YOUR TURN: It says necklaceLength is 0, how do we set it to 10?
+let necklaceLength = 0;
+
+console.log("necklaceLength is ", necklaceLength);
+console.log(necklaceLength == 10 ? "Correct! ✅" : "Try again...")
+</script>
+
+<script type="text/plain" class="starter" data-label="Step 2" data-title="Necklace: ring, bracelet or necklace?">
+// ===== STEP 2: Make a decision with if / else (necklace) =====
+
+// Last meeting we talked about loops and arrays, but we'll jump into looking at
+// a new process called CONDITIONALS (if / else )
+//
+// 
+
+// A CONDITIONAL (if / else) lets the computer do something depending on if something is true!
+// We can show jewelry type based on counting the beads:
+//   - IF there are fewer than 5 beads (< 5)   → a "Ring 💍"
+//   - IF there are fewer than 10 beads (< 10) → a "Bracelet"
+//   - 10 or more beads (else)    → a "Necklace"
+
+
+// For example looking at our last meeting we can say
+// IF a password is shorter than 10 characters then password is TOO SHORT
+// ELSE if longer than 10 characters then password is STRONG
+// This would be written like below
+// 
+// if (passwordLength < 10) {
+//   DO-SOMETHING 
+// } else {
+//   DO-SOMETHING ELSE
+// }
+//
+//
+// We can even add more by using ELSE IF shown below
+//
+//
+// if (passwordLength < 10){
+//   WEAK
+// } else if (passwordLength < 20) {
+//   STRONG
+// } else {
+//   HULK SMASH STRONG
+// }
+//
+//
+
+
+// OK - Now it's exercise time
+
+// Below we have our CONDITIONALS
+//  Inside the parentheses, we have our check.
+// Replace each `true` with the right check.
+//
+//  - IF there are fewer than 5 beads (< 5)   → a "Ring 💍"
+//   - ELSE IF there are fewer than 10 beads (< 10) → a "Bracelet"
+//   - 10 or more beads (else)    → a "Necklace"
+//
+// 
+// Hint: the first one is  jewelrySize < 5
+//
+
+let jewelrySize = 12;
+let jewelry = "I WILL BE SOMETHING AFTER RUNNING";
+
+if (true) {
+  jewelry = "Ring 💍";
+} else if (true) {
+  jewelry = "Bracelet";
+} else {
+  jewelry = "Necklace";
+}
+
+console.log("You made a: ", jewelry);
+console.log(
+  jewelry == (jewelrySize < 5 ? "Ring 💍" : jewelrySize < 10 ? "Bracelet" : "Necklace")
+    ? "Correct! ✅"
+    : "Try again..."
+);
+
+
+
+/*
+
+// Here are our bead lists. Each list has a nickname!
+let letters = ['a','b','c','d','e','f','g','h','i','j','k','l','m',
+               'n','o','p','q','r','s','t','u','v','w','x','y','z'];
+let numbers = ['0','1','2','3','4','5','6','7','8','9'];
+let emojis  = ['❤','⭐','🌸','🌈','🦋','🍓','🌙','🐱','💎','🎀'];
+
+// Picks one random bead from a list
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+*/
+</script>
+
+<script type="text/plain" class="starter" data-label="Step 3" data-title="IF conditions in Scratch (flying cat)">
+// ===== STEP 3: IF conditions in Scratch (flying cat) =====
+
+// Let's see IF conditions in a different place!
+//
+// Go to this site:
+//   https://scratch.mit.edu/projects/1110545496/editor/
+//
+// On this site we use "IF" conditions to control the flying cat.
+//
+// Look at the code. It reads almost like English!
+//
+//   when green flag clicked
+//     → "go to x / y" means: start the cat at x:100
+//       (no need to know what x / y means!)
+//     → have it facing 90 degrees
+//       (no need to know what 90 degrees is!)
+//
+// The main thing to notice is FOREVER.
+// FOREVER means: keep repeating the blocks inside it, forever.
+//
+// Inside FOREVER, you'll notice the IF conditions we were talking about:
+//
+//   IF the up arrow is pressed,   change y by 10
+//        → this just means: move UP 10
+//
+//   IF the down arrow is pressed, change y by -10
+//        → this just means: move DOWN 10
+//
+// YOUR TURN: Click the green flag, then try pressing up and down!
+
+console.log("Go to: https://scratch.mit.edu/projects/1110545496/editor/");
+console.log("Click the green flag, then press the up and down arrows ✈️🐱");
+console.log("Next step we'll add some IF conditions to move the cat left and right");
+</script>
+
+<script type="text/plain" class="starter" data-label="Step 4" data-title="Add an IF for the right arrow (Scratch)">
+// ===== STEP 4: Add an IF for the right arrow (Scratch) =====
+
+// Go back to the flying cat:
+//   https://scratch.mit.edu/projects/1110545496/editor/
+//
+// Right now the cat can only move UP and DOWN.
+// Let's add a new IF so the RIGHT arrow moves the cat right!
+//
+// 1. Look at the far LEFT side of Scratch. There is a column of
+//    colored circles. We want the ORANGE circle called "Control".
+//    Click it and find the orange "if < > then" block.
+//
+// 2. Drag the "if" block INSIDE the FOREVER block,
+//    right under the other IF blocks.
+//
+// 3. Look at our new IF block. Do you see the blank diamond hole
+//    between the "if" and "then" words? We're going to find a
+//    block to put into there.
+//    Click the LIGHT BLUE circle called "Sensing".
+//    Find "key space pressed?" and drag it into that diamond hole.
+//
+// 4. Within our new block that we placed, click the little
+//    arrow next to "space" and pick "right arrow".
+//
+// 5. Now click the BLUE circle called "Motion".
+//    Find "change x by 10".
+//    Drag it INSIDE your new "if".
+//
+// 6. Use 10 or -10, whichever one moves the cat RIGHT!
+//    (Try one. If the cat goes the wrong way, try the other.)
+//
+// YOUR TURN: Click the green flag and press the right arrow!
+//
+// BONUS: Can you make the LEFT arrow work too?
+//   Add one more IF, just like the one you made.
+//   This time pick "left arrow", and use the number
+//   (10 or -10) that moves the cat LEFT!
+
+console.log("Go to: https://scratch.mit.edu/projects/1110545496/editor/");
+console.log("Add an IF for the right arrow, then click the green flag ✈️🐱");
+</script>
+
+<script type="text/plain" class="starter" data-label="A" data-title="Assigning to arrays">
+// ===== STEP A: Assigning to arrays =====
+
+let letters = ['a','b','c','d','e','f','g','h','i','j','k','l','m',
+               'n','o','p','q','r','s','t','u','v','w','x','y','z',
+               'A','B','C','D','E','F','G','H','I','J','K','L','M',
+               'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+// Change this line so that firstLetter is 'a'
+let firstLetter = letters[5];
+
+console.log("firstLetter is ", firstLetter);
+console.log(firstLetter == "a" ? "Correct! ✅️" : "Try again...")
+</script>
+
+<script type="text/plain" class="starter" data-label="B" data-title="Pick something random">
+// ===== STEP B: Pick something random =====
+
+let letters = ['a','b','c','d','e','f','g','h','i','j','k','l','m',
+               'n','o','p','q','r','s','t','u','v','w','x','y','z',
+               'A','B','C','D','E','F','G','H','I','J','K','L','M',
+               'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+// Picks one random thing from a list
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// Just run it a few times and see what happens. Nothing to change!
+
+let randomLetter = pickRandom(letters);
+console.log("randomLetter is ", randomLetter);
+</script>
+
+<script type="text/plain" class="starter" data-label="C" data-title="Fill the password, one box at a time">
+// ===== STEP C: Fill the password, one box at a time =====
+
+let letters = ['a','b','c','d','e','f','g','h','i','j','k','l','m',
+               'n','o','p','q','r','s','t','u','v','w','x','y','z',
+               'A','B','C','D','E','F','G','H','I','J','K','L','M',
+               'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+let numbers = ['0','1','2','3','4','5','6','7','8','9'];
+let sChars  = ['!','@','#','$','%','^','&','*','(',')','-','+'];
+
+// Picks one random thing from a list
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// Here is an empty password list.
+// We need to add letters, numbers, and symbols!
+
+let password = [null, null, null, null, null, null, null, null, null, null]
+
+// Copy the password[0] line and paste it 9 more times.
+// Change the box number:  password[1], password[2] ... password[9]
+// Use a mix of letters, numbers, and symbols
+
+password[0] = pickRandom(letters);
+
+console.log("Your list is ", password);
+console.log("Your password is ", password.join(""));
+console.log(password.length == 10 && !password.includes(null) ? "Great password!" : "Keep trying...");
+</script>
+
+<script type="text/plain" class="starter" data-label="D" data-title="Use a loop!">
+// ===== STEP D: Use a loop! =====
+
+let letters = ['a','b','c','d','e','f','g','h','i','j','k','l','m',
+               'n','o','p','q','r','s','t','u','v','w','x','y','z',
+               'A','B','C','D','E','F','G','H','I','J','K','L','M',
+               'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+let numbers = ['0','1','2','3','4','5','6','7','8','9'];
+let sChars  = ['!','@','#','$','%','^','&','*','(',')','-','+'];
+
+// Picks one random thing from a list
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// Here is an empty password list.
+// We need to add letters, numbers, and symbols!
+
+let password = [null, null, null, null, null, null, null, null, null, null]
+
+// Instead of:
+// 
+//      password[0] = pickRandom(letters);
+//      password[1] = pickRandom(letters);
+//      ...
+// 
+// We can use a LOOP.
+// In a loop, the value of `i` goes up each time: 0, 1, 2, 3...
+// Inside the loop, write ONE line that fills password[i] with a random letter.
+// Hint: password[i] = ...
+
+for (let i = 0; i < password.length; i++) {
+    // what goes here?
+}
+
+password[6] = pickRandom(numbers);
+password[7] = pickRandom(sChars);
+
+console.log("Your list is ", password);
+console.log("Your password is ", password.join(""));
+console.log(password.length == 10 && !password.includes(null) ? "Great password!" : "Keep trying...");
+</script>
+
+<script type="text/plain" class="starter" data-label="E" data-title="Make a decision with if / else">
+// ===== STEP E: Make a decision with if / else =====
+
+let letters = ['a','b','c','d','e','f','g','h','i','j','k','l','m',
+               'n','o','p','q','r','s','t','u','v','w','x','y','z',
+               'A','B','C','D','E','F','G','H','I','J','K','L','M',
+               'N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+let numbers = ['0','1','2','3','4','5','6','7','8','9'];
+let sChars  = ['!','@','#','$','%','^','&','*','(',')','-','+'];
+
+// Picks one random thing from a list
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// Try changing pwLength to 10 after you fix the if statement!
+let pwLength = 5;
+
+let password = [];
+for (let i = 0; i < pwLength; i++) {
+  password[i] = pickRandom(letters);
+}
+if (pwLength >= 2) {
+  password[pwLength - 2] = pickRandom(numbers);
+  password[pwLength - 1] = pickRandom(sChars);
+}
+
+console.log("Your password is ", password.join(""));
+
+// A CONDITIONAL (if / else) lets the computer make a decision!
+// Change the condition inside `if ( ... )` so that:
+//   - if password.length is 8 or more (>= 8), strength is "Strong!"
+//   - otherwise (else), strength is "Too short!"
+// Hint: replace `true` with `password.length >= 8`
+
+let strength = "";
+
+if (true) {
+  strength = "Strong!";
+} else {
+  strength = "Too short!";
+}
+
+console.log("Strength: ", strength);
+console.log(
+  (password.length >= 8 && strength == "Strong!") || (password.length < 8 && strength == "Too short!")
+    ? "Correct! ✅️"
+    : "Try again..."
+);
+</script>
+
+<script>
+const KEY = "codingforgood-necklace1";
+const ta  = document.getElementById("code");
+const hl  = document.getElementById("hl");
+const gutter = document.getElementById("gutter");
+const out = document.getElementById("out");
+const msg = document.getElementById("msg");
+const stepsBar = document.getElementById("steps");
+const stepHeading = document.getElementById("stepHeading");
+const fontLabel = document.getElementById("fontLabel");
+const resetDialog = document.getElementById("resetDialog");
+const resetStepNum = document.getElementById("resetStepNum");
+const STARTER_ELS = [...document.querySelectorAll(".starter")];
+const STARTERS = STARTER_ELS.map(s => s.textContent.trim());
+const TITLES = STARTER_ELS.map(s => s.dataset.title || "");
+const LABELS = STARTER_ELS.map((s, i) => s.dataset.label || `Step ${i + 1}`);
+const RANDOM_PICK_STEP = 5; // "Pick something random" (B) has no Correct! line, so seeing randomLetter counts as done
+const SCRATCH_STEPS = [2, 3]; // Steps 3 and 4 are Scratch activities with nothing to fix here, so pressing Run counts as done
+const codeKey = n => `${KEY}-step${n}`;
+
+// localStorage throws when the browser blocks site data; the lesson should still work, just without saving.
+const storage = {
+  get(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+  },
+};
+
+let step = Number(storage.get(`${KEY}-current`)) || 0;
+if (!STARTERS[step]) step = 0;
+
+let doneSteps = new Set();
+try {
+  const savedDone = JSON.parse(storage.get(`${KEY}-done`) || "[]");
+  if (Array.isArray(savedDone)) doneSteps = new Set(savedDone);
+} catch {}
+
+let fontSize = Number(storage.get(`${KEY}-fontSize`)) || 14;
+function setFontSize(px) {
+  fontSize = Math.min(24, Math.max(12, px));
+  document.documentElement.style.setProperty("--code-size", `${fontSize}px`);
+  fontLabel.textContent = `${fontSize}px`;
+  storage.set(`${KEY}-fontSize`, String(fontSize));
+}
+document.getElementById("fontDown").onclick = () => setFontSize(fontSize - 2);
+document.getElementById("fontUp").onclick = () => setFontSize(fontSize + 2);
+setFontSize(fontSize);
+
+const TIME_LIMIT_SECONDS = 3;
+const MAX_LINES = 500;
+
+// Runs in a Web Worker ahead of the student's code, so console output is sent back to this page.
+const PRELUDE = `(() => {
+  let lines = 0;
+  function fmt(v) {
+    if (typeof v === "string") return v;
+    try { return JSON.stringify(v) ?? String(v); } catch (e) { return String(v); }
+  }
+  function show(kind, args) {
+    lines++;
+    if (lines <= ${MAX_LINES}) self.postMessage({ kind, text: args.map(fmt).join(" ") });
+    else if (lines === ${MAX_LINES} + 1) self.postMessage({ kind: "warn", text: "✋ Too many lines! Only showing the first ${MAX_LINES}." });
+  }
+  console.log = console.info = console.debug = (...args) => show("", args);
+  console.warn = (...args) => show("warn", args);
+  console.error = (...args) => show("err", args);
+  setTimeout(() => self.postMessage({ done: true }));
+})();
+`;
+const LINE_OFFSET = PRELUDE.split("\n").length - 1;
+let worker, timer, workerUrls = [];
+
+const TOKENS = new RegExp([
+  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/.source,
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)/.source,
+  /\b(let|const|var|function|return|for|while|if|else|new|true|false|null|undefined)\b/.source,
+  /\b\d+(?:\.\d+)?\b/.source,
+].join("|"), "g");
+
+const escapeHtml = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function render() {
+  hl.innerHTML = escapeHtml(ta.value).replace(TOKENS, (m, comment, string, keyword) =>
+    `<span class="${comment ? "c" : string ? "s" : keyword ? "k" : "n"}">${m}</span>`) + "\n";
+  gutter.textContent = ta.value.split("\n").map((_, i) => i + 1).join("\n");
+  syncScroll();
+}
+
+function syncScroll() {
+  hl.scrollTop = gutter.scrollTop = ta.scrollTop;
+  hl.scrollLeft = ta.scrollLeft;
+}
+
+function load(code) {
+  ta.value = code;
+  render();
+}
+
+function save() {
+  return storage.set(codeKey(step), ta.value);
+}
+
+function updateStepButtons() {
+  stepsBar.querySelectorAll("button").forEach((b, i) => {
+    const isDone = doneSteps.has(i);
+    b.textContent = `${LABELS[i]}${isDone ? " ✓" : ""}`;
+    b.classList.toggle("done", isDone);
+    b.setAttribute("aria-pressed", i === step);
+  });
+}
+
+function markStepDone(n) {
+  if (doneSteps.has(n)) return;
+  doneSteps.add(n);
+  storage.set(`${KEY}-done`, JSON.stringify([...doneSteps]));
+  updateStepButtons();
+}
+
+function print(kind, text) {
+  const isSuccess = !kind && (text.includes("Correct!") || text.includes("Great password!"));
+  const line = document.createElement("div");
+  line.className = `line ${isSuccess ? "ok" : kind}`;
+  // Turn a Scratch address into a link the kids can click.
+  const parts = text.split(/(https:\/\/scratch\.mit\.edu\/\S+)/);
+  parts.forEach((part, i) => {
+    if (i % 2) {
+      const a = document.createElement("a");
+      a.href = part;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = part;
+      line.append(a);
+    } else {
+      line.append(part);
+    }
+  });
+  out.appendChild(line);
+  return isSuccess;
+}
+
+function printError(message, line) {
+  print("err", `💥 ${message}` + (line > 0 ? ` (line ${line})` : ""));
+}
+
+function scriptUrl(source) {
+  const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+  workerUrls.push(url);
+  return url;
+}
+
+function startWorker(source) {
+  worker?.terminate();
+  worker = new Worker(scriptUrl(source));
+  return worker;
+}
+
+function stop() {
+  clearTimeout(timer);
+  worker?.terminate();
+  workerUrls.forEach(url => URL.revokeObjectURL(url));
+  workerUrls = [];
+}
+
+// Firefox and Safari don't say why a worker's script failed to parse, so parse the student's code alone to find out.
+// It already failed to parse, so it can't run; the run's time limit still applies just in case.
+function explainSyntaxError(code) {
+  const checker = startWorker(`try { importScripts("${scriptUrl(code)}"); }
+    catch (e) { self.postMessage({ message: e.name + ": " + e.message, line: e.lineNumber ?? e.line }); }`);
+  checker.onmessage = ({ data }) => {
+    clearTimeout(timer);
+    printError(data.message, data.line);
+  };
+}
+
+function run(userInitiated = false) {
+  const saved = save();
+  const runningStep = step;
+  stop();
+  out.replaceChildren();
+
+  const code = ta.value;
+  startWorker(PRELUDE + code);
+  worker.onmessage = ({ data }) => {
+    if (data.done) {
+      clearTimeout(timer);
+      return;
+    }
+    const isSuccess = print(data.kind, data.text);
+    if (isSuccess || (userInitiated && runningStep === RANDOM_PICK_STEP && data.text.includes("randomLetter is"))
+        || (userInitiated && SCRATCH_STEPS.includes(runningStep))) {
+      markStepDone(runningStep);
+    }
+  };
+  worker.onerror = e => {
+    e.preventDefault();
+    if (!e.message) return explainSyntaxError(code);
+    clearTimeout(timer);
+    printError(e.message, e.lineno - LINE_OFFSET);
+  };
+  timer = setTimeout(() => {
+    worker.terminate();
+    print("err", `⏰ Stopped after ${TIME_LIMIT_SECONDS} seconds. Is there a loop that never ends?`);
+  }, TIME_LIMIT_SECONDS * 1000);
+
+  msg.textContent = saved ? "saved in this browser" : "not saved — this browser is blocking storage, so use Copy my code";
+}
+
+function confirmReset() {
+  resetStepNum.textContent = LABELS[step];
+  resetDialog.showModal();
+}
+
+resetDialog.addEventListener("close", () => {
+  const choice = resetDialog.returnValue;
+  resetDialog.returnValue = "";
+  if (choice === "reset") {
+    load(STARTERS[step]);
+    run();
+  }
+});
+
+// Fallback for light-dismissing <dialog closedby="any"> in browsers that don't support closedby yet.
+if (!("closedBy" in HTMLDialogElement.prototype)) {
+  const outside = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  resetDialog.addEventListener("pointerdown", e => { pressedOutside = outside(e, resetDialog); });
+  resetDialog.addEventListener("pointerup", e => { if (pressedOutside && outside(e, resetDialog)) resetDialog.close(); });
+}
+
+function showStep(n) {
+  step = n;
+  storage.set(`${KEY}-current`, n);
+  load(storage.get(codeKey(n)) ?? STARTERS[n]);
+  stepHeading.textContent = `${LABELS[n]}: ${TITLES[n]}`;
+  updateStepButtons();
+  run();
+}
+
+STARTER_ELS.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = LABELS[i];
+  b.title = s.dataset.title;
+  b.onclick = () => showStep(i);
+  stepsBar.appendChild(b);
+});
+
+async function copyOut() {
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    msg.textContent = `copied ${LABELS[step]} — paste it in the assignment`;
+  } catch {
+    ta.focus();
+    ta.select();
+    msg.textContent = "couldn't copy — your code is selected, press Ctrl+C (⌘C on Mac) to copy it";
+  }
+}
+
+ta.addEventListener("input", () => { save(); render(); });
+ta.addEventListener("scroll", syncScroll);
+ta.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    run(true);
+    return;
+  }
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    if (e.shiftKey) {
+      const lineStart = ta.value.lastIndexOf("\n", start - 1) + 1;
+      const prefix = ta.value.slice(lineStart, lineStart + 2);
+      const remove = prefix === "  " ? 2 : prefix.startsWith(" ") ? 1 : 0;
+      if (remove) {
+        ta.setRangeText("", lineStart, lineStart + remove, "preserve");
+        ta.selectionStart = Math.max(lineStart, start - remove);
+        ta.selectionEnd = Math.max(lineStart, end - remove);
+      }
+    } else {
+      ta.setRangeText("  ", start, end, "end");
+    }
+    save();
+    render();
+    return;
+  }
+  if (e.key === "Enter") {
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const lineStart = ta.value.lastIndexOf("\n", start - 1) + 1;
+    const lineBefore = ta.value.slice(lineStart, start);
+    const indent = lineBefore.match(/^\s*/)[0];
+    const extra = lineBefore.trimEnd().endsWith("{") ? "  " : "";
+    e.preventDefault();
+    ta.setRangeText("\n" + indent + extra, start, end, "end");
+    save();
+    render();
+  }
+});
+showStep(step);
+</script>
+</html>
