@@ -117,7 +117,7 @@
 </dialog>
 
 <script type="text/plain" class="starter" data-label="Step 1" data-title="Nicknames (variables)">
-// ===== STEP 1: Nicknames (variables) =====
+// ===== STEP 1: Variables =====
 
 // QUICK REVIEW: What is a variable?
 //
@@ -166,7 +166,7 @@ console.log("My necklace has", beadCount, "beads");   // shows: My necklace has 
 // Our necklace should have 10 beads. Let's save that
 // information in a variable called necklaceLength.
 
-// YOUR TURN: It says necklaceLength is 0, how do we set it to 10?
+// YOUR TURN: How can we make necklaceLength 10?
 let necklaceLength = 0;
 
 console.log("necklaceLength is ", necklaceLength);
@@ -270,32 +270,12 @@ function pickRandom(list) {
 // Let's see IF conditions in a different place!
 //
 // Go to this site:
-//   https://scratch.mit.edu/projects/1110545496/editor/
+//   https://scratch.mit.edu/projects/1452549408/editor
 //
-// On this site we use "IF" conditions to control the flying cat.
-//
-// Look at the code. It reads almost like English!
-//
-//   when green flag clicked
-//     → "go to x / y" means: start the cat at x:100
-//       (no need to know what x / y means!)
-//     → have it facing 90 degrees
-//       (no need to know what 90 degrees is!)
-//
-// The main thing to notice is FOREVER.
-// FOREVER means: keep repeating the blocks inside it, forever.
-//
-// Inside FOREVER, you'll notice the IF conditions we were talking about:
-//
-//   IF the up arrow is pressed,   change y by 10
-//        → this just means: move UP 10
-//
-//   IF the down arrow is pressed, change y by -10
-//        → this just means: move DOWN 10
 //
 // YOUR TURN: Click the green flag, then try pressing up and down!
 
-console.log("Go to: https://scratch.mit.edu/projects/1110545496/editor/");
+console.log("Go to: https://scratch.mit.edu/projects/1452549408/editor");
 console.log("Click the green flag, then press the up and down arrows ✈️🐱");
 console.log("Next step we'll add some IF conditions to move the cat left and right");
 </script>
@@ -304,7 +284,7 @@ console.log("Next step we'll add some IF conditions to move the cat left and rig
 // ===== STEP 4: Add an IF for the right arrow (Scratch) =====
 
 // Go back to the flying cat:
-//   https://scratch.mit.edu/projects/1110545496/editor/
+//   https://scratch.mit.edu/projects/1452549408/editor
 //
 // Right now the cat can only move UP and DOWN.
 // Let's add a new IF so the RIGHT arrow moves the cat right!
@@ -339,7 +319,7 @@ console.log("Next step we'll add some IF conditions to move the cat left and rig
 //   This time pick "left arrow", and use the number
 //   (10 or -10) that moves the cat LEFT!
 
-console.log("Go to: https://scratch.mit.edu/projects/1110545496/editor/");
+console.log("Go to: https://scratch.mit.edu/projects/1452549408/editor");
 console.log("Add an IF for the right arrow, then click the green flag ✈️🐱");
 </script>
 
@@ -720,6 +700,9 @@ resetDialog.addEventListener("close", () => {
   const choice = resetDialog.returnValue;
   resetDialog.returnValue = "";
   if (choice === "reset") {
+    doneSteps.delete(step);
+    storage.set(`${KEY}-done`, JSON.stringify([...doneSteps]));
+    updateStepButtons();
     load(STARTERS[step]);
     run();
   }
